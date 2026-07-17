@@ -1,0 +1,3 @@
+import { cn } from "@/lib/utils";
+export function Eyebrow({ children }: { children: React.ReactNode }) { return <p className="mono mb-5 text-[11px] font-medium uppercase tracking-[.14em] text-zinc-500"><span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-plant" />{children}</p>; }
+export function SectionHeading({ eyebrow, title, copy, className }: { eyebrow: string; title: React.ReactNode; copy?: string; className?: string }) { return <div className={cn("max-w-2xl", className)}><Eyebrow>{eyebrow}</Eyebrow><h2 className="text-3xl font-extrabold tracking-[-.055em] sm:text-4xl lg:text-5xl">{title}</h2>{copy && <p className="mt-5 text-base leading-7 text-zinc-600 sm:text-lg">{copy}</p>}</div>; }

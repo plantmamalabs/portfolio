@@ -1,0 +1,16 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { @apply border-zinc-200; }
+  html { scroll-behavior: smooth; }
+  body { @apply bg-[#FAFAFA] text-[#111111] antialiased; font-family: "Manrope", Arial, sans-serif; }
+  ::selection { @apply bg-plant/30; }
+}
+
+.mono { font-family: "DM Mono", monospace; }
+.grid-bg { background-image: linear-gradient(rgba(17,17,17,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(17,17,17,.045) 1px, transparent 1px); background-size: 34px 34px; }
+.noise { background-image: radial-gradient(rgba(255,255,255,.35) 1px, transparent 1px); background-size: 5px 5px; }

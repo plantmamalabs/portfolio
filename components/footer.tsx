@@ -1,0 +1,3 @@
+import Link from "next/link";
+import { Logo } from "@/components/logo";
+export function Footer() { return <footer className="border-t border-zinc-200"><div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 py-10 lg:flex-row lg:items-end lg:justify-between lg:px-8"><div><Logo /><p className="mt-4 max-w-xs text-sm leading-6 text-zinc-500">A product engineering studio for founders with ambitious ideas.</p></div><div className="flex gap-6 text-sm font-semibold text-zinc-600"><Link href="/services">Services</Link><Link href="/about">About</Link><Link href="/contact">Contact</Link></div><p className="mono text-xs text-zinc-400">© {new Date().getFullYear()} PlantMamaLabs</p></div></footer>; }
