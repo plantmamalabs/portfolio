@@ -1,0 +1,61 @@
+export const repo = "https://github.com/kriyanshii/fuss";
+export const docs = repo + "/tree/main/docs";
+export const trophy = repo + "/blob/main/docs/trophy-case.md";
+export const blog = "https://kriyanshii.github.io/blog/";
+
+export function parseFindings(markdown: string) {
+  const lines = markdown.split(/\r?\n/);
+  const cells = (line: string) => line.trim().slice(1, -1).split(/(?<!\\)\|/).map(s => s.trim());
+  const required = ["Project", "Issue", "Status", "Repro", "What broke"];
+  const start = lines.findIndex(line => line.startsWith("|") && required.every(name => cells(line).includes(name)));
+  if (start < 0) throw new Error("Missing Fuss scoreboard columns");
+  const headers = cells(lines[start]);
+  const findings = [];
+  for (const line of lines.slice(start + 2)) {
+    if (!line.startsWith("|")) break;
+    const values = cells(line);
+    const row = Object.fromEntries(headers.map((name, i) => [name, values[i]]));
+    const issue = row.Issue?.match(/^\[(#\d+)\]\((https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+)\)$/);
+    if (!issue || values.length !== headers.length || !row.Project || !row["What broke"] ||
+        !["Fixed", "Reported"].includes(row.Status) || !/^(?:\u2014|\d+\/\d+)$/.test(row.Repro)) {
+      throw new Error("Unrecognized Fuss scoreboard row: " + line);
+    }
+    findings.push({
+      project: row.Project.replace(/ v?\d+\.\S+$/, ""),
+      summary: row["What broke"].replace(/\u2014/g, ", ").replaceAll("`", "").replaceAll("\\|", "|"),
+      url: issue[2], label: issue[1], status: row.Status,
+      repro: row.Repro === "\u2014" ? null : row.Repro,
+    });
+  }
+  const reported = findings.length;
+  const projects = new Set(findings.map(row => row.project.toLowerCase())).size;
+  const fixed = findings.filter(row => row.status === "Fixed").length;
+  const headline = markdown.match(/(\d+) bugs reported across (\d+) projects, (\d+) fixed/);
+  if (!reported || new Set(findings.map(row => row.url)).size !== reported ||
+      headline?.slice(1).join("/") !== [reported, projects, fixed].join("/")) {
+    throw new Error("Fuss scoreboard contains duplicate issues or disagrees with its headline");
+  }
+  return { reported, projects, fixed, latest: findings.slice(0, 5), earlier: findings.slice(5) };
+}
+
+export function parseQuickstart(readme: string) {
+  const blocks = Array.from(readme.matchAll(/^```(?:bash|sh)\r?\n([\s\S]*?)^```/gm), m => m[1].trim());
+  const install = blocks.find(block => block.startsWith("go install github.com/kriyanshii/fuss"));
+  const build = readme.match(/`(go build -o fuss \.)`/)?.[1];
+  const demo = blocks.find(block => block.includes("examples/toykv/toykv.yaml"));
+  if (!install || !build || !demo) throw new Error("Check Fuss README quickstart format");
+  return [install, build, demo].join("\n");
+}
+
+async function source(file: string) {
+  const response = await fetch("https://raw.githubusercontent.com/kriyanshii/fuss/main/" + file, {
+    // Separate deploys must not reuse Vercel's persistent fetch cache.
+    headers: { "X-Site-Build": process.env.FUSS_BUILD_ID ?? "source-check" },
+    next: { revalidate: 43200 },
+  });
+  if (!response.ok) throw new Error(`Fuss ${file} returned ${response.status}`);
+  return response.text();
+}
+
+export const getFindings = async () => parseFindings(await source("docs/trophy-case.md"));
+export const getQuickstart = async () => parseQuickstart(await source("README.md"));

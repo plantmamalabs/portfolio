@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = { env: { FUSS_BUILD_ID: Date.now().toString() } };
 
 export default nextConfig;

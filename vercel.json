@@ -1,0 +1,7 @@
+{
+  "crons": [
+    { "path": "/fuss", "schedule": "0 4 * * *" },
+    { "path": "/", "schedule": "0 5 * * *" },
+    { "path": "/fuss/share", "schedule": "0 6 * * *" }
+  ]
+}
