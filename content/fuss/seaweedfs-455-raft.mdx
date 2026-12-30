@@ -1,0 +1,67 @@
+## The Promise
+
+> If the leader dies, another leader will be elected.
+
+[SeaweedFS’s failover guide](https://github.com/seaweedfs/seaweedfs/wiki/Failover-Master-Server) explains how volume servers report to the new leader. How long does a client have to wait before a write succeeds again?
+
+Fuss ran three masters, three volume servers and three filers on one host. Each process ran all three roles. After restarting the process that held leadership, Fuss gave the cluster five seconds of fault-free traffic to demonstrate recovery. That deadline belongs to the test. SeaweedFS makes no five-second guarantee in the guide.
+
+## Fault Timeline
+
+<FaultTimeline steps={[
+  {time:"0 s", action:"Three masters agree", detail:"The master on port 23565 leads. Clients write through all three filers.", nodes:[{name:"23565",state:"Leader"},{name:"23571",state:"Follower"},{name:"Peer",state:"Follower"}]},
+  {time:"25.04 s", action:"kill_node · node_0", detail:"The leader process dies. Both surviving masters see EOF. Fuss starts the process again two seconds later.", nodes:[{name:"23565",state:"Offline"},{name:"23571",state:"Follower"},{name:"Peer",state:"Follower"}]},
+  {time:"29.001–34.001 s", action:"heal_all · recovery check", detail:"Volumes keep contacting the old address. Heartbeats return ‘Not current leader’. All 11 uploads lack confirmation.", nodes:[{name:"23565",state:"Restarted"},{name:"23571",state:"Waiting"},{name:"Peer",state:"Waiting"}]},
+  {time:"≈35.5 s", action:"A survivor wins the election", detail:"10.4 seconds after EOF, port 23571 takes over. The new leader registers all three volumes within another second.", nodes:[{name:"23565",state:"Follower"},{name:"23571",state:"Leader"},{name:"Peer",state:"Follower"}]},
+  {time:"36.407 s", action:"All three filers agree", detail:"Read-backs succeed for k0, k1 and k2. The five-second availability check has already failed.", nodes:[{name:"Filer 0",state:"Matches"},{name:"Filer 1",state:"Matches"},{name:"Filer 2",state:"Matches"}]}
+]} />
+
+Of the 23 calls that started in the recovery window, only one succeeded, a `GET k2` at 29.614 seconds. Five failed and 17 had uncertain outcomes, including all 11 PUTs. A timeout leaves open whether a write took effect. The evidence establishes **UNAVAILABLE**. It cannot establish data loss.
+
+## Shrunk Reproducer
+
+Seeds 2 and 4 each reduced to a single leader kill followed by recovery. For seed 2, shrink verification succeeded 3/3 times. Each reduced schedule reproduced the verdict on 10/10 replays. The recorded `fuss shrink` result for seed 2 ended with this verification.
+
+```text
+reproduced 3/3
+```
+
+Here is the demo’s `fuss explain` excerpt.
+
+```text
+verdict: UNAVAILABLE
+seed: 2
+target: seaweedfs-3filer
+reason: eventually_available
+
+After kill_node hit node_0 at 25.04s, the cluster did not recover. UNAVAILABLE.
+
+timeline:
+  25.04s  kill_node node_0
+  result  UNAVAILABLE
+```
+
+The [recorded trace and master logs](https://github.com/kriyanshii/fuss/tree/main/examples/seaweedfs) explain why a later readiness check passed. The volume list and leader address were present, but heartbeats to that address still failed during the check.
+
+## Root Cause & Upstream Fix
+
+The restarted master came back as a follower. It could wait a full ten-second election timeout before campaigning. Other peers had recently heard from it as leader, so they could reject its pre-vote while the lease was active.
+
+[Raft PR #22](https://github.com/seaweedfs/raft/pull/22) lets a restarted server with a saved log and complete peer information campaign after a few missed heartbeats. A follower can also start an election when its own leader asks for a higher-term pre-vote. [SeaweedFS PR #14309](https://github.com/seaweedfs/seaweedfs/pull/14309) brought that change into SeaweedFS after [issue #14305](https://github.com/seaweedfs/seaweedfs/issues/14305).
+
+In the Raft PR’s separate end-to-end test, the time without a leader fell from **12.7–16.6 seconds to 2.0–3.7 seconds**. The 200 KB writes resumed in 3.6–7.2 seconds. Even with faster elections, a client could still wait more than five seconds.
+
+## Run It Yourself
+
+Put the [4.55 weed binary](https://github.com/seaweedfs/seaweedfs/releases/tag/4.55) on your PATH. From the root of a [Fuss checkout](https://github.com/kriyanshii/fuss), build the worker and run the [three-filer YAML](https://github.com/kriyanshii/fuss/blob/main/examples/seaweedfs/seaweedfs-3filer.yaml). The first trial exits nonzero when it catches the failure. Continue with shrink if it reproduces.
+
+```sh
+go build -o fuss .
+go build -o examples/seaweedfs/bin/seaweedworker ./examples/seaweedfs/worker
+./fuss -target-config examples/seaweedfs/seaweedfs-3filer.yaml -seed 2 -n 1 -strict-exit -save-bundle seed-2 -json
+./fuss shrink seed-2
+./fuss explain seed-2-shrunk
+./fuss -replay-bundle seed-2-shrunk -repeat 10 -json
+```
+
+Check which master won the initial election. If another node led, killing node_0 exercises a different failure path.
