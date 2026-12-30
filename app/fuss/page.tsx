@@ -1,6 +1,8 @@
 import { Commands } from "@/components/fuss-controls";
-import { FaultMatrix, TrophyCase } from "@/components/fuss-evidence";
+import { TrophyCase } from "@/components/fuss-evidence";
+import { FaultMatrixTable } from "@/components/fuss/FaultMatrixTable";
 import { posts } from "@/lib/fuss-posts";
+import { loadFussMatrix } from "@/lib/fuss/matrix";
 import type { Metadata } from "next";
 import { ArrowUpRight, Network, HardDrive, ListChecks } from "lucide-react";
 import { FussSignal } from "@/components/fuss-signal";
@@ -39,9 +41,7 @@ export default async function Fuss() {
             <Button href={"/fuss/"+posts[0].slug} variant="light">SeaweedFS trace</Button>
           </div>
           <div className="mt-6">
-            <Commands text={`git clone ${repo}.git
-cd fuss
-${commands}`} />
+            <Commands text={commands} />
             <p className="mt-3 text-sm">Requires Git and Go 1.26+. The demo catches a lost write and exits with code 1.</p>
           </div>
         </div>
@@ -56,13 +56,13 @@ ${commands}`} />
       </div>
     </section>
     <div className="mx-auto max-w-6xl space-y-20 px-5 py-16 xl:px-0">
-      <a href={"/fuss/"+posts[0].slug} data-trophy={posts[0].target} className="block rounded-3xl bg-[#e9f3e4] p-7 hover:bg-[#dcedd4]">
+      <a href={"/fuss/"+posts[0].slug} data-trophy={posts[0].target} data-writeup={posts[0].slug} className="block rounded-3xl bg-[#e9f3e4] p-7 hover:bg-[#dcedd4]">
         <span className="mono text-sm text-[#386c24]">DEMO TRACE · {posts[0].verdict}</span>
         <h2 className="my-3 text-2xl font-bold tracking-tight">{posts[0].title} →</h2>
         <p>{posts[0].description}</p>
       </a>
-      <TrophyCase />
-      <FaultMatrix />
+      <div id="trophy-case"><TrophyCase /></div>
+      <div id="fault-matrix"><FaultMatrixTable snapshot={loadFussMatrix()} /></div>
       <section>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <h2 className={heading}>Latest finds</h2><Button href={trophy} variant="light">See all bugs</Button>
@@ -96,6 +96,10 @@ ${commands}`} />
       </section>
       <section className="grid justify-items-start gap-5">
         <h2 className={heading}>Writing</h2>
+        {posts.map(post =>
+          <a key={post.slug} className={sourceLink} data-writeup={post.slug} href={"/fuss/"+post.slug}>
+            {post.title} <span className="mono text-sm font-medium text-zinc-600">({post.status} · {post.tags.join(", ")})</span>
+          </a>)}
         <a className={sourceLink} href={blog + "fuss-t4-data-loss-bug"}>How Fuss found a data-loss bug in t4</a>
         <a className={sourceLink} href={blog + "three-ways-chaos-tests-lie"}>Three ways chaos tests lie in CI</a>
       </section>

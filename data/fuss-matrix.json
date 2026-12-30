@@ -1,0 +1,598 @@
+{
+  "synced_at": "2026-12-30T13:00:22.379Z",
+  "commit_sha": "3c3d58c013002579aacb231a855486180adc7c4e",
+  "matrix": {
+    "dir": "examples",
+    "faults": [
+      "power_cut",
+      "disk_error",
+      "slow_disk",
+      "corrupt_read",
+      "isolate_node",
+      "isolate_client",
+      "isolate_object_store",
+      "partition_halves",
+      "cut_link",
+      "kill_node",
+      "pause_node"
+    ],
+    "repos": [
+      {
+        "name": "cache-cat",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "guarded",
+          "disk_error": "guarded",
+          "isolate_client": "ready",
+          "isolate_node": "guarded",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "guarded",
+          "pause_node": "covered",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "consul",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "ready",
+          "disk_error": "guarded",
+          "isolate_client": "covered",
+          "isolate_node": "ready",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "dagu",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "na",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "na",
+          "isolate_object_store": "na",
+          "kill_node": "ready",
+          "partition_halves": "na",
+          "pause_node": "ready",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "dgraph",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "covered",
+          "disk_error": "guarded",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "dkron",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "ready",
+          "disk_error": "guarded",
+          "isolate_client": "ready",
+          "isolate_node": "ready",
+          "isolate_object_store": "na",
+          "kill_node": "ready",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "dolt",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "na",
+          "disk_error": "ready",
+          "isolate_client": "guarded",
+          "isolate_node": "na",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "na",
+          "pause_node": "covered",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "dongting",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "covered",
+          "disk_error": "covered",
+          "isolate_client": "ready",
+          "isolate_node": "ready",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "etcd",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "ready",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "ready",
+          "partition_halves": "ready",
+          "pause_node": "ready",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "garage",
+        "cells": {
+          "corrupt_read": "covered",
+          "cut_link": "guarded",
+          "disk_error": "covered",
+          "isolate_client": "guarded",
+          "isolate_node": "guarded",
+          "isolate_object_store": "na",
+          "kill_node": "ready",
+          "partition_halves": "guarded",
+          "pause_node": "ready",
+          "power_cut": "covered",
+          "slow_disk": "covered"
+        }
+      },
+      {
+        "name": "hraftd",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "ready",
+          "disk_error": "guarded",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "covered",
+          "pause_node": "ready",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "icefiredb",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "ready",
+          "disk_error": "ready",
+          "isolate_client": "guarded",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "immudb",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "na",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "na",
+          "isolate_object_store": "na",
+          "kill_node": "ready",
+          "partition_halves": "na",
+          "pause_node": "ready",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "lavinmq",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "covered",
+          "disk_error": "covered",
+          "isolate_client": "ready",
+          "isolate_node": "ready",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "liftbridge",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "ready",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "minikv",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "covered",
+          "disk_error": "guarded",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "nats",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "covered",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "ready",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "nats-kv",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "ready",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "covered",
+          "pause_node": "ready",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "netsy",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "ready",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "ready",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "nomad-vars",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "covered",
+          "disk_error": "guarded",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "openbao",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "covered",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "openraft-rocksdb",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "covered",
+          "disk_error": "guarded",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "oxia",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "covered",
+          "disk_error": "guarded",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "postgres",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "na",
+          "disk_error": "ready",
+          "isolate_client": "guarded",
+          "isolate_node": "na",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "na",
+          "pause_node": "covered",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "repkv",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "ready",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "ready",
+          "partition_halves": "ready",
+          "pause_node": "ready",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "rqlite",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "ready",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "covered",
+          "pause_node": "covered",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "rustfs",
+        "cells": {
+          "corrupt_read": "covered",
+          "cut_link": "guarded",
+          "disk_error": "covered",
+          "isolate_client": "guarded",
+          "isolate_node": "guarded",
+          "isolate_object_store": "na",
+          "kill_node": "ready",
+          "partition_halves": "guarded",
+          "pause_node": "ready",
+          "power_cut": "covered",
+          "slow_disk": "covered"
+        }
+      },
+      {
+        "name": "seaweedfs",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "guarded",
+          "disk_error": "guarded",
+          "isolate_client": "covered",
+          "isolate_node": "guarded",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "guarded",
+          "pause_node": "covered",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "silo",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "na",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "na",
+          "isolate_object_store": "na",
+          "kill_node": "ready",
+          "partition_halves": "na",
+          "pause_node": "ready",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "t4",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "guarded",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "guarded",
+          "isolate_object_store": "covered",
+          "kill_node": "covered",
+          "partition_halves": "guarded",
+          "pause_node": "ready",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "toykv",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "na",
+          "disk_error": "guarded",
+          "isolate_client": "guarded",
+          "isolate_node": "na",
+          "isolate_object_store": "na",
+          "kill_node": "ready",
+          "partition_halves": "na",
+          "pause_node": "ready",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "uhaha",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "covered",
+          "disk_error": "guarded",
+          "isolate_client": "guarded",
+          "isolate_node": "covered",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "ursula",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "covered",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "ready",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "covered",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "valkey",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "ready",
+          "disk_error": "guarded",
+          "isolate_client": "guarded",
+          "isolate_node": "ready",
+          "isolate_object_store": "na",
+          "kill_node": "ready",
+          "partition_halves": "ready",
+          "pause_node": "ready",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      },
+      {
+        "name": "vaults3",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "na",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "na",
+          "isolate_object_store": "na",
+          "kill_node": "ready",
+          "partition_halves": "na",
+          "pause_node": "ready",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "versitygw",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "na",
+          "disk_error": "ready",
+          "isolate_client": "ready",
+          "isolate_node": "na",
+          "isolate_object_store": "na",
+          "kill_node": "ready",
+          "partition_halves": "na",
+          "pause_node": "ready",
+          "power_cut": "covered",
+          "slow_disk": "ready"
+        }
+      },
+      {
+        "name": "woodpecker",
+        "cells": {
+          "corrupt_read": "guarded",
+          "cut_link": "covered",
+          "disk_error": "guarded",
+          "isolate_client": "guarded",
+          "isolate_node": "ready",
+          "isolate_object_store": "na",
+          "kill_node": "covered",
+          "partition_halves": "ready",
+          "pause_node": "ready",
+          "power_cut": "guarded",
+          "slow_disk": "guarded"
+        }
+      }
+    ]
+  }
+}
