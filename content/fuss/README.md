@@ -4,7 +4,7 @@ Copy the SeaweedFS MDX to a new slug, then add its metadata to `lib/fuss-posts.t
 
 Keep the five headings on finding posts. Cite the target’s own promise, label the harness threshold, include the reduced schedule and explain excerpt, and link the upstream report, fix and exact YAML. Preserve the CLI verdict even when several verdicts describe lost writes. Link existing off-site articles directly from the hub.
 
-Finding posts use `<FaultTimeline />` from `components/fuss/FaultTimeline.tsx`. Pass `title` and typed `steps`. The SeaweedFS walkthrough is `<SeaweedFSTimeline />`, which uses the recorded 4.55 `kill_node` Raft sequence.
+Finding posts use `<FaultTimeline />` from `components/fuss/FaultTimeline.tsx`. Pass `title` and typed `steps`. The SeaweedFS walkthrough is `<SeaweedFSTimeline />`, which uses the recorded 4.55 `kill_node` Raft sequence. Published finding slugs are `seaweedfs-455-raft`, `vaults3-66`, `icefiredb-durability`, and `t4-data-loss`. Keep unverified `fuss explain` timestamps in `{/* TODO */}` comments until a retained bundle is checked.
 
 ## Refresh and checks
 

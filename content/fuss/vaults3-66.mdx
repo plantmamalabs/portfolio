@@ -1,0 +1,89 @@
+## The Promise
+
+> Every object is now fsynced, and its directory after the rename, so a write acknowledged with `200` survives a power loss.
+
+That sentence is from VaultS3 [`docs/UPGRADING.md`](https://github.com/Kodiqa-Solutions/VaultS3/blob/1794fa5c/docs/UPGRADING.md) at the tested commit `1794fa5c`. The Fuss harness checks the same claim: after `PutObject` returns HTTP 200, a later GET of that key should still find the object if the host loses power.
+
+## Fault Timeline
+
+Fuss ran one VaultS3 node with `data_dir` and `metadata_dir` on crashfs. The scenario warms up for 4 seconds, fires one `power_cut`, then gives the restarted node 8 seconds of quiet traffic. Seed 1 on `1794fa5c` returned `LOST WRITE`.
+
+<FaultTimeline
+  title="VaultS3 #66 — acknowledged PUT missing after power_cut"
+  steps={[
+    {
+      id: "ack",
+      timeLabel: "warmup 4s",
+      title: "HTTP 200 acknowledges the PUT",
+      description: "The s3op client writes through the Fuss proxy. VaultS3 returns HTTP 200 before the new metadata, bucket, and parent directories are synced.",
+      nodes: [
+        { id: "vaults3", label: "VaultS3", role: "single node", status: "healthy", storageState: "HTTP 200 sent" },
+        { id: "crashfs", label: "crashfs", role: "data + metadata", status: "degraded", storageState: "unsynced dir ops" },
+      ],
+    },
+    {
+      id: "cut",
+      timeLabel: "power_cut",
+      title: "power_cut drops unsynced directory ops",
+      description: "One single-scope power_cut discards unsynced bytes and directory operations. Seed 1 recorded dropped_dir_ops=47 and dropped_bytes=0.",
+      activeFault: "power_cut",
+      nodes: [
+        { id: "vaults3", label: "VaultS3", role: "single node", status: "crashed" },
+        { id: "crashfs", label: "crashfs", role: "data + metadata", status: "crashed", storageState: "dropped_dir_ops=47" },
+      ],
+    },
+    {
+      id: "restart",
+      timeLabel: "restart 500ms",
+      title: "VaultS3 restarts on the post-cut mount",
+      description: "The process comes back after the scenario restart_delay. Only synced state remains on the crashfs mount.",
+      nodes: [
+        { id: "vaults3", label: "VaultS3", role: "restarted", status: "degraded" },
+        { id: "crashfs", label: "crashfs", role: "post-cut", status: "healthy", storageState: "synced state only" },
+      ],
+    },
+    {
+      id: "get",
+      timeLabel: "quiet 8s",
+      title: "GET of the acknowledged key returns 404",
+      description: "After restart, the pre-cut keys are gone from BoltDB and from the data tree. A GET of an acknowledged nested object returns 404 NoSuchKey.",
+      verdict: "LOST WRITE",
+      nodes: [
+        { id: "vaults3", label: "VaultS3", role: "restarted", status: "degraded", storageState: "404 NoSuchKey" },
+        { id: "crashfs", label: "crashfs", role: "post-cut", status: "healthy", storageState: "object missing" },
+      ],
+    },
+  ]}
+/>
+
+The CLI verdict is **LOST WRITE**. The trophy case records Repro `10/10` for [VaultS3#66](https://github.com/Kodiqa-Solutions/VaultS3/issues/66).
+
+{/* TODO: Paste the exact `fuss explain` excerpt and seed-1 `-replay-bundle -repeat 10` receipt from a retained VaultS3 bundle. */}
+
+## Shrunk Reproducer
+
+The published repro is one seed-1 trial of [`vaults3-powercut.yaml`](https://github.com/kriyanshii/fuss/blob/main/examples/vaults3/vaults3-powercut.yaml). The two A/B scenarios isolate the same missing directory syncs: `vaults3-ab-meta.yaml` drops `dropped_dir_ops=2` on `metadata_dir`, and `vaults3-ab-data.yaml` drops `dropped_dir_ops=45` on `data_dir`.
+
+```sh
+fuss -target-config examples/vaults3/vaults3-powercut.yaml -seed 1 -n 1 -target /work/vaults3 -json
+```
+
+Unpatched `1794fa5c` prints `"verdict":"LOST WRITE"` and exits 1. After the fix, all three scenarios replayed 10/10 `PASS`.
+
+{/* TODO: Add the exact shrunk schedule only after a retained seed-1 bundle has been run through `fuss shrink`. */}
+
+## Root Cause & Upstream Fix
+
+`syncDir` fsyncs a directory, but `writeFileAtomic` calls it only on the leaf directory after the rename. `NewServer` creates `metadata_dir` with `MkdirAll`, and `bolt.Open` then creates `vaults3.db`, without syncing the parent. `CreateBucketDir` and `PutObject` likewise create bucket and `dir1/dir2` parents with `MkdirAll` and do not sync those new directories.
+
+[VaultS3#66](https://github.com/Kodiqa-Solutions/VaultS3/issues/66) is **Fixed** in [v5.0.18](https://github.com/Kodiqa-Solutions/VaultS3/releases/tag/v5.0.18) by [043273d3](https://github.com/Kodiqa-Solutions/VaultS3/commit/043273d3). The fix syncs new parent, bucket, and metadata directories before returning 200. After that change, 5/5 fresh power cuts passed with `dropped_dir_ops=0`.
+
+## Run It Yourself
+
+`crashfs` `power_cut` needs Linux, `/dev/fuse`, and `fusermount3`. Build the unpatched `1794fa5c` binary from the [VaultS3 setup notes](https://github.com/kriyanshii/fuss/blob/main/examples/vaults3/README.md). The published image run is `ghcr.io/kriyanshii/fuss:v1.2.0`. From a Fuss checkout, the recorded host repro is:
+
+```sh
+fuss -target-config examples/vaults3/vaults3-powercut.yaml -seed 1 -n 1 -target /work/vaults3 -json
+```
+
+The scenario file is [`examples/vaults3/vaults3-powercut.yaml`](https://github.com/kriyanshii/fuss/blob/main/examples/vaults3/vaults3-powercut.yaml). The A/B scenarios are [`vaults3-ab-meta.yaml`](https://github.com/kriyanshii/fuss/blob/main/examples/vaults3/vaults3-ab-meta.yaml) and [`vaults3-ab-data.yaml`](https://github.com/kriyanshii/fuss/blob/main/examples/vaults3/vaults3-ab-data.yaml). The [harness notes](https://github.com/kriyanshii/fuss/blob/main/examples/vaults3/README.md) also show the published Docker image run.
