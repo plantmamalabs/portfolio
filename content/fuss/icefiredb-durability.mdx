@@ -1,0 +1,89 @@
+## The Promise
+
+> By default each Raft log append is synced to disk (`fsync`) before the write is acknowledged, so an acknowledged write survives a power loss or process crash on that node.
+
+That sentence is from the IceFireDB README at the inspected revision `55ef6acf55f1928ccf2197d78311e3155f0f2178`. The single-node scenario keeps default sync on and omits `--nosync`.
+
+## Fault Timeline
+
+Fuss ran one IceFireDB process on crashfs. [`icefiredb-p1-single.yaml`](https://github.com/kriyanshii/fuss/blob/main/examples/icefiredb/icefiredb-p1-single.yaml) warms up for 3 seconds, fires one `power_cut`, then checks a 4-second quiet window. A single-node `power_cut` rolled Raft storage back to index zero and produced `NONLINEARIZABLE`.
+
+<FaultTimeline
+  title="IceFireDB #1082 — acknowledged SET missing after power_cut"
+  steps={[
+    {
+      id: "ack",
+      timeLabel: "warmup 3s",
+      title: "SET is acknowledged",
+      description: "The RESP client writes through the node proxy. Default sync is on, so the README says the acknowledged write should survive a power loss on that node.",
+      nodes: [
+        { id: "icefiredb", label: "IceFireDB", role: "single node", status: "healthy", storageState: "SET acknowledged" },
+        { id: "crashfs", label: "crashfs", role: "node dir", status: "degraded", storageState: "Raft store on mount" },
+      ],
+    },
+    {
+      id: "cut",
+      timeLabel: "power_cut",
+      title: "power_cut drops unsynced directory ops",
+      description: "One single-scope power_cut discards unsynced state. The trophy case records missing parent-directory fsync on Raft storage init and dropped_dir_ops=9.",
+      activeFault: "power_cut",
+      nodes: [
+        { id: "icefiredb", label: "IceFireDB", role: "single node", status: "crashed" },
+        { id: "crashfs", label: "crashfs", role: "node dir", status: "crashed", storageState: "dropped_dir_ops=9" },
+      ],
+    },
+    {
+      id: "restart",
+      timeLabel: "restart 500ms",
+      title: "IceFireDB restarts from surviving storage",
+      description: "The process comes back on the post-cut mount. Raft storage has rolled back to index zero.",
+      nodes: [
+        { id: "icefiredb", label: "IceFireDB", role: "restarted", status: "degraded", storageState: "Raft index 0" },
+        { id: "crashfs", label: "crashfs", role: "post-cut", status: "healthy" },
+      ],
+    },
+    {
+      id: "get",
+      timeLabel: "quiet 4s",
+      title: "GET misses a confirmed key",
+      description: "Clients can lose keys the server already acknowledged. Porcupine reports NONLINEARIZABLE.",
+      verdict: "NONLINEARIZABLE",
+      nodes: [
+        { id: "icefiredb", label: "IceFireDB", role: "restarted", status: "degraded", storageState: "key missing" },
+        { id: "crashfs", label: "crashfs", role: "post-cut", status: "healthy" },
+      ],
+    },
+  ]}
+/>
+
+The CLI verdict is **NONLINEARIZABLE**. The trophy case records Repro `10/10` for [IceFireDB#1082](https://github.com/IceFireDB/IceFireDB/issues/1082). After the fix, bundle replays returned `PASS` on 10/10 trials.
+
+{/* TODO: Paste the exact `fuss explain` excerpt from a retained IceFireDB seed-1 bundle. */}
+
+## Shrunk Reproducer
+
+The published single-node repro is:
+
+```sh
+fuss -target-config examples/icefiredb/icefiredb-p1-single.yaml -target /tmp/icefiredb-server -seed 1 -n 1 -json
+```
+
+The related three-node all-cut scenario is [`icefiredb-powercut-all.yaml`](https://github.com/kriyanshii/fuss/blob/main/examples/icefiredb/icefiredb-powercut-all.yaml). After the fix, the trophy case records 5/5 single-node power cuts (`1,384` acks) and 5/5 three-node power cuts (`510` acks).
+
+{/* TODO: Add the exact shrunk schedule only after a retained IceFireDB bundle has been run through `fuss shrink`. */}
+
+## Root Cause & Upstream Fix
+
+Raft storage init created directories without a parent-directory `fsync`. On `power_cut`, those new directory entries disappeared (`dropped_dir_ops=9`) and the node came back with Raft storage rolled back to index zero.
+
+[IceFireDB#1082](https://github.com/IceFireDB/IceFireDB/issues/1082) is **Fixed** in [PR #1083](https://github.com/IceFireDB/IceFireDB/pull/1083) by commit [`fb09fa23`](https://github.com/IceFireDB/IceFireDB/commit/fb09fa23).
+
+## Run It Yourself
+
+Build IceFireDB at `55ef6acf55f1928ccf2197d78311e3155f0f2178` and the Fuss runner as described in the [IceFireDB harness notes](https://github.com/kriyanshii/fuss/blob/main/examples/icefiredb/README.md). `crashfs` `power_cut` needs Linux with `/dev/fuse`. Then run the single-node scenario from a Fuss checkout:
+
+```sh
+fuss -target /tmp/icefiredb-server \
+  -target-config examples/icefiredb/icefiredb-p1-single.yaml \
+  -seed 1 -n 1 -json
+```

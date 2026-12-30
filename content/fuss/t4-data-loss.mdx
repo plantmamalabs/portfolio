@@ -1,0 +1,111 @@
+> **Pre-rulebook finding:** seed 2 of the leader-wipe replay produced `NONLINEARIZABLE` on 6/10 trials, `PASS` on 1/10, and `UNKNOWN` (`nodes_not_ready`) on 3/10. Under the current [RULEBOOK.md](https://github.com/kriyanshii/fuss/blob/main/RULEBOOK.md) bar, those 3 `UNKNOWN` trials are `REPLAY DIVERGED`, so a new filing would need the readiness flakes fixed to meet Tier 2. The finding stays in the trophy case with that label. Upstream later fixed the lock check.
+
+## The Promise
+
+> Steps 4–5 ensure that no committed write is lost even if the node is killed between WAL writes and checkpoint creation.
+
+That sentence is from t4 [`docs/operations.md`](https://github.com/t4db/t4/blob/cc5d37955110ef175780bf4177c84d48291260fb/docs/operations.md) at v1.7.0. The same document says the election fence keeps every node lacking an acknowledged write from taking over. The Fuss harness uses etcd v3 `range` with `"serializable": false` and checks the recorded history with Porcupine.
+
+## Fault Timeline
+
+[`t4-leader-wipe-mode-b.yaml`](https://github.com/kriyanshii/fuss/blob/main/examples/t4/t4-leader-wipe-mode-b.yaml) runs three t4 v1.7.0 nodes against one local S3 endpoint. `crash_fs` is off. After a 4.5s warmup, Fuss `kill_node`s the current leader, waits 300ms, and restarts it on an emptied `--data-dir` (`T4_WIPE_ON_RESTART=1`). The quiet window is 5s.
+
+<FaultTimeline
+  title="t4 #484 — confirmed writes disappear after leader disk replacement"
+  steps={[
+    {
+      id: "ack",
+      timeLabel: "warmup 4.5s",
+      title: "Leader acknowledges writes",
+      description: "Three nodes share one S3 lock. Clients PUT and linearizable-GET through the JSON gateway. Quorum-acknowledged writes can still live only on local WALs until a segment rotates.",
+      nodes: [
+        { id: "leader", label: "Leader", role: "S3 lock holder", status: "healthy" },
+        { id: "f1", label: "Follower", role: "WAL stream", status: "healthy" },
+        { id: "f2", label: "Follower", role: "WAL stream", status: "healthy" },
+      ],
+      edges: [
+        { from: "leader", to: "f1", status: "ok" },
+        { from: "leader", to: "f2", status: "ok" },
+      ],
+    },
+    {
+      id: "kill",
+      timeLabel: "kill_node",
+      title: "Leader is killed and its data directory is wiped",
+      description: "Fuss kills the node named in leader_node, then restarts it 300ms later on an empty --data-dir. This run does not use crashfs.",
+      activeFault: "kill_node",
+      nodes: [
+        { id: "leader", label: "Leader", role: "S3 lock holder", status: "crashed", storageState: "data dir wiped" },
+        { id: "f1", label: "Follower", role: "WAL stream", status: "healthy" },
+        { id: "f2", label: "Follower", role: "WAL stream", status: "healthy" },
+      ],
+      edges: [
+        { from: "leader", to: "f1", status: "partitioned" },
+        { from: "leader", to: "f2", status: "partitioned" },
+        { from: "f1", to: "f2", status: "ok" },
+      ],
+    },
+    {
+      id: "reclaim",
+      timeLabel: "restart 300ms",
+      title: "Restarted leader reclaims the S3 lock",
+      description: "The returning node can take the S3 leader lock at term+1 with a regressed revision. On the recorded seed-2 sweep, node_0 held leadership, reopened at revision=0, and served an illegal empty GET of k0.",
+      nodes: [
+        { id: "leader", label: "Leader", role: "restarted", status: "degraded", storageState: "revision=0" },
+        { id: "f1", label: "Follower", role: "WAL stream", status: "degraded" },
+        { id: "f2", label: "Follower", role: "WAL stream", status: "degraded" },
+      ],
+    },
+    {
+      id: "rollback",
+      timeLabel: "quiet 5s",
+      title: "Followers discard confirmed writes",
+      description: "Followers that already held quorum-acknowledged writes see a diverged term, restore an older checkpoint, and delete their local WAL. Some replays stall in nodes_not_ready instead of returning a stale read.",
+      verdict: "NONLINEARIZABLE",
+      highlightNote: "Seed 2 replayed 6/10 NONLINEARIZABLE, 1/10 PASS, and 3/10 UNKNOWN (nodes_not_ready).",
+      nodes: [
+        { id: "leader", label: "Leader", role: "S3 lock holder", status: "degraded" },
+        { id: "f1", label: "Follower", role: "WAL stream", status: "degraded", storageState: "forced resync" },
+        { id: "f2", label: "Follower", role: "WAL stream", status: "degraded", storageState: "forced resync" },
+      ],
+    },
+  ]}
+/>
+
+The focused 5-seed sweep used `T4_WIPE_ON_RESTART=1`, `T4_FOLLOWER_START_DELAY_SEC=1`, `T4_LEADER_WATCH_INTERVAL_SEC=5`, and `T4_CHECKPOINT_ENTRIES=25`. Seeds 2, 3, and 5 were `NONLINEARIZABLE`. Seeds 1 and 4 were `PASS`.
+
+{/* TODO: Paste the exact `fuss explain` excerpt from the retained t4 seed-2 bundle. */}
+
+## Shrunk Reproducer
+
+Replay the recorded seed-2 finding with the local S3 handler listening and disposable trial data only:
+
+```sh
+T4_WIPE_ON_RESTART=1 T4_FOLLOWER_START_DELAY_SEC=1 T4_LEADER_WATCH_INTERVAL_SEC=5 T4_CHECKPOINT_ENTRIES=25 \
+  fuss -target-config examples/t4/t4-leader-wipe-mode-b.yaml -target /tmp/fuss-t4-host -seed 2 -n 1 -json
+```
+
+The 10x `-replay-bundle` of seed 2 is the pre-rulebook receipt: 6/10 `NONLINEARIZABLE`, 1/10 `PASS`, 3/10 `UNKNOWN` (`nodes_not_ready`). The earlier blog note is [How Fuss found a data-loss bug in t4](https://kriyanshii.github.io/blog/fuss-t4-data-loss-bug). The harness notes are in [`notes/t4-leader-wipe-findings.md`](https://github.com/kriyanshii/fuss/blob/main/notes/t4-leader-wipe-findings.md).
+
+## Root Cause & Upstream Fix
+
+A leader that loses local disk can reclaim the S3 lock at `term+1` with a regressed revision. Followers then force-resync from an older checkpoint and delete their local WAL, so confirmed writes disappear. When the restarted leader has no checkpoint yet, followers can also sit in `forcedResync` until readiness fails.
+
+[t4#484](https://github.com/t4db/t4/issues/484) is **Fixed** in [PR #487](https://github.com/t4db/t4/pull/487). The Go lock check and the [TLA+ election model](https://github.com/t4db/t4/blob/29641364c2ebf0fe8d93b42ca2acba798bfb9150/specs/tla/election/Election.tla) landed in [`29641364`](https://github.com/t4db/t4/commit/29641364c2ebf0fe8d93b42ca2acba798bfb9150).
+
+## Run It Yourself
+
+Build t4 v1.7.0 at `cc5d37955110ef175780bf4177c84d48291260fb` and start the local S3 handler as described in the [t4 harness notes](https://github.com/kriyanshii/fuss/blob/main/examples/t4/README.md#s3-wal-recovery). Then run the leader-wipe scenario from a Fuss checkout:
+
+```sh
+go build -o /tmp/fuss-t4-s3 examples/t4/s3handler/main.go
+/tmp/fuss-t4-s3 -listen 127.0.0.1:19090 >/tmp/fuss-t4-s3.log 2>&1 &
+
+T4_WIPE_ON_RESTART=1 \
+T4_FOLLOWER_START_DELAY_SEC=1 \
+T4_LEADER_WATCH_INTERVAL_SEC=5 \
+T4_CHECKPOINT_ENTRIES=25 \
+fuss -target-config examples/t4/t4-leader-wipe-mode-b.yaml \
+  -target /tmp/fuss-t4-host \
+  -seed 2 -n 1 -json
+```
