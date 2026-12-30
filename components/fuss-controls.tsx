@@ -4,6 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, ArrowRight, Copy } from "lucide-react";
 
+export function captureFussEvent(name: string, props: Record<string, string | undefined>) {
+  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+  if (!key) return;
+  import("posthog-js").then(({default: ph}) => {
+    if (!ph.__loaded) ph.init(key, {
+      api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
+      capture_pageview: false, autocapture: false, disable_session_recording: true,
+    });
+    ph.capture(name, props, { send_instantly: true, transport: "sendBeacon" });
+  });
+}
+
 export function FussAnalytics() {
   const path = usePathname();
   const previous = useRef("");
@@ -26,10 +38,12 @@ export function FussAnalytics() {
       const link = event.target instanceof Element && event.target.closest("a");
       if (!link) return;
       const target = link.dataset.trophy;
+      const writeup = link.dataset.writeup;
       const name = target ? "fuss_trophy_click" :
+        writeup ? "fuss_writeup_click" :
         link.href.startsWith("mailto:") && link.href.includes("reliability") ? "fuss_reliability_click" :
         link.href === "https://github.com/kriyanshii/fuss" ? "fuss_github_click" : null;
-      if (name) client.then(ph => ph.capture(name, { target, path, href: link.href }, { send_instantly: true, transport: "sendBeacon" }));
+      if (name) client.then(ph => ph.capture(name, { target: target ?? writeup, path, href: link.href }, { send_instantly: true, transport: "sendBeacon" }));
     }
     document.addEventListener("click", click, true);
     return () => document.removeEventListener("click", click, true);
