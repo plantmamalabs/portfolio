@@ -1,6 +1,6 @@
 {
-  "synced_at": "2026-12-31T09:20:57.769Z",
-  "commit_sha": "6fd425e2f9286ba33e4a1d4f57660fc35a3446af",
+  "synced_at": "2027-01-01T09:42:57.675Z",
+  "commit_sha": "e6c9d27ad2f4a14495645d1080a50d6b10ec8336",
   "matrix": {
     "dir": "examples",
     "faults": [
@@ -585,7 +585,7 @@
           "corrupt_read": "guarded",
           "cut_link": "na",
           "disk_error": "ready",
-          "graceful_stop": "ready",
+          "graceful_stop": "covered",
           "isolate_client": "ready",
           "isolate_node": "na",
           "isolate_object_store": "na",
